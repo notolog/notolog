@@ -6,7 +6,7 @@ File Details:
 - Purpose: Manages application package functionality.
 - Functionality: Provides methods to initialize and manage the package configuration.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

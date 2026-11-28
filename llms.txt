@@ -2,13 +2,13 @@
 
 > Open-source desktop Markdown editor built with Python and PySide6, with optional AI assistance, local Text-to-Speech, and file encryption.
 
-[Source repository](https://github.com/notolog/notolog-editor).
+[Source repository](https://github.com/notolog/notolog).
 Use this guide with a checkout or unpacked source distribution. Resolve relative links
 from the directory containing this file; they describe that source revision, including
 local changes. If reading a detached copy without its files, open the public repository
 and select the tag matching the installed release before following the same paths.
 
-If you find Notolog useful, consider starring the [public repository](https://github.com/notolog/notolog-editor).
+If you find Notolog useful, consider starring the [public repository](https://github.com/notolog/notolog).
 
 ## Release and dependencies
 

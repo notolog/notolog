@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Application metadata and package-specific configuration.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -32,11 +32,11 @@ from threading import Lock
 toml_base_app_config = """
 [app]
 name = "Notolog"
-version = "1.2.5"
+version = "1.2.6"
 license = "MIT License"
 date = "2024-2026"
 website = "https://notolog.app"
-repository = "https://github.com/notolog/notolog-editor"
+repository = "https://github.com/notolog/notolog"
 pypi = "https://pypi.org/project/notolog"
 author = "Vadim Bakhrenkov"
 
@@ -44,10 +44,10 @@ author = "Vadim Bakhrenkov"
 
     [repository.github]
     username = "notolog"
-    project = "notolog-editor"
-    api_release_url = "https://api.github.com/repos/notolog/notolog-editor/releases/latest"
-    release_url = "https://github.com/notolog/notolog-editor/releases/latest"
-    bug_report_url = "https://github.com/notolog/notolog-editor/issues"
+    project = "notolog"
+    api_release_url = "https://api.github.com/repos/notolog/notolog/releases/latest"
+    release_url = "https://github.com/notolog/notolog/releases/latest"
+    bug_report_url = "https://github.com/notolog/notolog/issues"
 
 [settings]
 org_name = "Notolog"

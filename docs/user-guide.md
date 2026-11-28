@@ -84,9 +84,9 @@ Toggle between Edit and View modes:
 
 ### Image Handling
 
-Notolog displays local and remote images. Remote images are cached in memory when space is
-available and saved unencrypted to a local `images` directory by default, including images
-referenced by encrypted notes.
+Notolog displays local images and loads remote images as they arrive. Remote images are cached
+in memory when space is available and saved unencrypted to a local `images` directory by default,
+including images referenced by encrypted notes.
 
 Configure in `Settings` → `Workspace` → `View mode` → `Auto-save external images to disk`.
 Turning this off prevents new saved copies; it does not remove existing copies or stop downloads.

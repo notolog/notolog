@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: File tree context menu that displays context actions for files to the user.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

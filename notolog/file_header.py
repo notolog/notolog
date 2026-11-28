@@ -6,7 +6,7 @@ File Details:
 - Purpose: File header class.
 - Functionality: Stores and retrieves required and optional file data, as well as file state and parameters.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

@@ -4,7 +4,7 @@
 # File Details:
 # - Purpose: Build, test, and lint the application across supported Python versions and operating systems.
 #
-# Repository: https://github.com/notolog/notolog-editor
+# Repository: https://github.com/notolog/notolog
 # Website: https://notolog.app
 # PyPI: https://pypi.org/project/notolog
 #
@@ -44,7 +44,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -52,7 +52,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         # Dev tools
-        pip install flake8 mccabe pycodestyle pyflakes
+        pip install flake8
         # Build tools
         pip install poetry-core build
 
@@ -115,7 +115,7 @@ jobs:
 
     - name: Upload coverage report
       if: ${{ !cancelled() && matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest' && hashFiles('coverage.xml') != '' }}
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: coverage-python-3.12
         path: coverage.xml
@@ -124,7 +124,7 @@ jobs:
     - name: Upload coverage to Codecov
       if: >-
         matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest' &&
-        (github.repository == 'notolog/notolog-editor' || vars.CODECOV_ENABLED == 'true')
+        (github.repository == 'notolog/notolog' || vars.CODECOV_ENABLED == 'true')
       uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
       with:
         files: ./coverage.xml

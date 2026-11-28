@@ -20,7 +20,7 @@ Note:
 The README.md file, located at the very beginning, was created using this editor and serves as a good demonstration
 of the app’s features.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -268,6 +268,7 @@ class NotologEditor(QMainWindow):
 
         # Resource Downloader
         self.resource_downloader = None  # type: Union[ImageDownloader, None]
+        self._view_image_ranges: dict[str, list[QTextCursor]] = {}
 
         # File tree related objects
         self.file_model = None  # type: Union[FileSystemModel, None]
@@ -1833,6 +1834,10 @@ class NotologEditor(QMainWindow):
 
         if getattr(self, '_speech_controller', None):
             self._speech_controller.stop()
+
+        downloader = getattr(self, 'resource_downloader', None)
+        if downloader is not None:
+            downloader.cancel_downloads()
 
         self.settings.mode = self.get_mode().value
         self.settings.source = self.get_source().value
@@ -3782,9 +3787,6 @@ class NotologEditor(QMainWindow):
         """
         view_doc.setHtml(self.HTML_TPL % (title, css_data, view_doc.toPlainText()))
 
-        # Extract string image resources from the document, download and append.
-        self.process_document_images(view_doc)
-
         """
         # Load resource from the document
         res = view_doc.loadResource(QTextDocument.ResourceType.ImageResource, image_url)
@@ -3797,6 +3799,8 @@ class NotologEditor(QMainWindow):
         vew_decorator = ViewDecorator(highlighter=self.view_highlighter)
         # Processing changes of the document passed within
         vew_decorator.process()
+
+        self.process_document_images(view_doc)
 
         # Set or restore cursor position here. View processors above should preserve the cursor state.
         cursor = view_widget.textCursor()
@@ -3821,16 +3825,17 @@ class NotologEditor(QMainWindow):
             self.logger.debug('Resource not attached')
             return False
 
-    def attach_resource(self, resource_name: str, pixmap: QPixmap) -> bool:
-        """
-        Attach pixmap resource to the document.
-        """
-        # View document
-        view_doc = self.get_view_doc()  # type: QTextDocument
-        # url and pixmap data
-        view_doc.addResource(QTextDocument.ResourceType.ImageResource, resource_name, pixmap)
-        self.logger.debug('Resource added to the document')
-        return True
+    def attach_resource(self, resource_name: str, pixmap: QPixmap) -> None:
+        """Attach an image and invalidate its layout in the current document."""
+        view_doc = self.get_view_doc()
+        ranges = [cursor for cursor in self._view_image_ranges.get(resource_name, ())
+                  if cursor.document() is view_doc and cursor.hasSelection()
+                  and cursor.charFormat().toImageFormat().name() == resource_name]
+        if ranges:
+            view_doc.addResource(QTextDocument.ResourceType.ImageResource, QUrl(resource_name), pixmap)
+            first = ranges[0].selectionStart()
+            last = ranges[-1].selectionEnd()
+            view_doc.markContentsDirty(first, last - first)
 
     def get_cached_resource_pixmap(self, image_url) -> QPixmap:
         # Check if the image is already downloaded and cached
@@ -3848,12 +3853,14 @@ class NotologEditor(QMainWindow):
                 self.logger.debug('Resource not yet saved locally')
         return pixmap
 
-    @Slot()
+    @Slot(dict)
     def resource_downloaded_handler(self, data) -> None:
         if 'resource_name' not in data:
             self.logger.warning('Invalid resource data')
             return
         image_url = data['resource_name']
+        if image_url not in self._view_image_ranges:
+            return
         pixmap = data.get('pixmap')
         if not isinstance(pixmap, QPixmap) or pixmap.isNull():
             pixmap = self.get_cached_resource_pixmap(image_url)
@@ -3863,17 +3870,7 @@ class NotologEditor(QMainWindow):
         else:
             self.logger.warning('Resource data not found')
 
-    @Slot()
-    def resource_downloader_finished_handler(self, downloaded_cnt):
-        self.logger.debug(f"All resource downloader tasks ({downloaded_cnt}) have been completed")
-        # Run update only if anything was downloaded
-        if downloaded_cnt > 0:
-            # View widget
-            view_widget = self.get_view_widget()  # type: Union[ViewWidget, QTextBrowser]
-            # Re-set up view's (or document's) content to get the added resources shown
-            view_widget.setHtml(view_widget.toHtml())
-
-    def process_document_images(self, text_document):
+    def process_document_images(self, text_document: QTextDocument) -> None:
         """
         Extract image urls from the given document
         """
@@ -3881,41 +3878,38 @@ class NotologEditor(QMainWindow):
         # Init image downloader instance
         if self.resource_downloader is None:
             # Init new instance and set up signal handlers
-            self.resource_downloader = ImageDownloader(self.get_tree_active_dir())
+            self.resource_downloader = ImageDownloader(self.get_tree_active_dir(), parent=self)
             self.resource_downloader.downloaded.connect(self.resource_downloaded_handler)  # Single resource downloaded
-            self.resource_downloader.finished.connect(self.resource_downloader_finished_handler)  # All tasks finished
         else:
             # Refresh active resource folder
             self.resource_downloader.update_resource_folder(self.get_tree_active_dir())
 
+        # Cursor ranges follow edits such as expanded details in the view.
+        image_ranges: dict[str, list[QTextCursor]] = {}
         block = text_document.begin()
-        # Check doc's block
         while block.isValid():
             it = block.begin()
             while not it.atEnd():
                 fragment = it.fragment()
                 if fragment.isValid():
                     image_format = fragment.charFormat().toImageFormat()
-                    # Valid image
                     if image_format.isValid():
-                        image_url = image_format.name()
-                        self.logger.debug('Found image resource')
-                        # Check if the resource has been already added
-                        if not self.is_resource_attached(image_url):
-                            # Try to get cached resource data
-                            pixmap = self.get_cached_resource_pixmap(image_url)
-                            # Download if not found
-                            if pixmap.isNull():
-                                # Download external resources only
-                                if self.resource_downloader.is_external_url(image_url):
-                                    self.resource_downloader.download_resource_in_queue(image_url)
-                            else:
-                                # Attach resource
-                                self.attach_resource(image_url, pixmap)
-                        else:
-                            self.logger.debug('Resource already attached')
+                        cursor = QTextCursor(text_document)
+                        cursor.setPosition(fragment.position())
+                        cursor.setPosition(fragment.position() + fragment.length(), QTextCursor.MoveMode.KeepAnchor)
+                        image_ranges.setdefault(image_format.name(), []).append(cursor)
                 it += 1
             block = block.next()
+
+        self._view_image_ranges = image_ranges
+        for image_url in image_ranges:
+            if self.is_resource_attached(image_url):
+                continue
+            pixmap = self.get_cached_resource_pixmap(image_url)
+            if pixmap.isNull():
+                self.resource_downloader.download_image(image_url)
+            else:
+                self.attach_resource(image_url, pixmap)
 
     def load_content_edit(self, header: FileHeader, content: str) -> None:
         """

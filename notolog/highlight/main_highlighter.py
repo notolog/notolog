@@ -6,7 +6,7 @@ File Details:
 - Purpose: Base Syntax Highlighter class tailored for Notolog.
 - Functionality: This module contains shared functionality for subclasses like the MdHighlighter.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

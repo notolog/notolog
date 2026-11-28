@@ -19,7 +19,7 @@ We take security seriously. If you discover a security vulnerability in Notolog,
 
 Instead, please report security vulnerabilities by emailing the maintainers directly or using GitHub's private vulnerability reporting feature:
 
-1. Go to the [Security tab](https://github.com/notolog/notolog-editor/security) of the repository
+1. Go to the [Security tab](https://github.com/notolog/notolog/security) of the repository
 2. Click "Report a vulnerability"
 3. Provide detailed information about the vulnerability
 

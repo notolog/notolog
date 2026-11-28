@@ -6,19 +6,19 @@ implementation from the application version you are targeting.
 ## Module Architecture
 
 Modules live under `notolog/modules/<module_name>/`. The
-[module loader](https://github.com/notolog/notolog-editor/blob/main/notolog/modules/modules.py)
+[module loader](https://github.com/notolog/notolog/blob/main/notolog/modules/modules.py)
 discovers directories containing `module_core.py`, imports their package, and checks its
 `is_available()` function. Available packages expose `ModuleCore`.
 
-- [BaseCore](https://github.com/notolog/notolog-editor/blob/main/notolog/modules/base_core.py)
+- [BaseCore](https://github.com/notolog/notolog/blob/main/notolog/modules/base_core.py)
   defines module identity, extensions, and lexeme location.
-- [BaseAiCore](https://github.com/notolog/notolog-editor/blob/main/notolog/modules/base_ai_core.py)
+- [BaseAiCore](https://github.com/notolog/notolog/blob/main/notolog/modules/base_ai_core.py)
   additionally requires `get_prompt_manager()` and `request()`.
-- [OpenAI API](https://github.com/notolog/notolog-editor/tree/main/notolog/modules/openai_api),
-  [ONNX](https://github.com/notolog/notolog-editor/tree/main/notolog/modules/ondevice_llm),
-  and [llama.cpp](https://github.com/notolog/notolog-editor/tree/main/notolog/modules/llama_cpp)
+- [OpenAI API](https://github.com/notolog/notolog/tree/main/notolog/modules/openai_api),
+  [ONNX](https://github.com/notolog/notolog/tree/main/notolog/modules/ondevice_llm),
+  and [llama.cpp](https://github.com/notolog/notolog/tree/main/notolog/modules/llama_cpp)
   implement AI Assistant integration.
-- [Text-to-Speech](https://github.com/notolog/notolog-editor/tree/main/notolog/modules/text_to_speech)
+- [Text-to-Speech](https://github.com/notolog/notolog/tree/main/notolog/modules/text_to_speech)
   extends `BaseCore` for speech, settings, and playback integration.
 
 Within a backend, `module_core.py` owns integration, `prompt_manager.py` owns
@@ -80,7 +80,7 @@ def extend_settings_create_property(extend_func):
 `extend_settings_dialog_fields_conf(tab_widget)` creates the tab/layout and returns widget
 configuration dictionaries. These use actual Qt widget classes under `type`, object names under
 `name`, and callbacks to place widgets in the layout. Use the
-[OpenAI settings implementation](https://github.com/notolog/notolog-editor/blob/main/notolog/modules/openai_api/module_core.py)
+[OpenAI settings implementation](https://github.com/notolog/notolog/blob/main/notolog/modules/openai_api/module_core.py)
 for the complete schema and translated labels.
 
 For example, inside a module with its lexemes initialized:
@@ -162,6 +162,6 @@ Settings changes emit `Settings.value_changed`; module implementations decide wh
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/notolog/notolog-editor/blob/main/CONTRIBUTING.md)
-for development setup, and [the security policy](https://github.com/notolog/notolog-editor/blob/main/SECURITY.md)
+See [CONTRIBUTING.md](https://github.com/notolog/notolog/blob/main/CONTRIBUTING.md)
+for development setup, and [the security policy](https://github.com/notolog/notolog/blob/main/SECURITY.md)
 for private vulnerability reporting.

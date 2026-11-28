@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Speech runtime validation and model downloads.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -104,7 +104,7 @@ async def run_command(settings, arguments, progress=None, timeout=30):
             message += (' If macOS blocked nemo-speech, check System Settings > Privacy & Security. '
                         'Use Open Anyway only if you trust the downloaded runtime. '
                         'For repeated library prompts, see macOS runtime approval: '
-                        'https://github.com/notolog/notolog-editor/blob/main/docs/text-to-speech.md#macos-runtime-approval')
+                        'https://github.com/notolog/notolog/blob/main/docs/text-to-speech.md#macos-runtime-approval')
         return RuntimeError(message)
 
     def error(reason):

@@ -7,7 +7,7 @@ File Details:
 - Functionality: This module includes functionality specifically needed for view mode, such as detecting strikethrough
   and 'todo' elements.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

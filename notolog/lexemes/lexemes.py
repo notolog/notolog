@@ -6,7 +6,7 @@ File Details:
 - Purpose: Lexemes manager.
 - Functionality: Handles the app's supported languages and lexeme scopes, including modules.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

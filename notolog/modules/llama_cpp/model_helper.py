@@ -6,7 +6,7 @@ File Details:
 - Purpose: Part of the 'Module llama.cpp' module.
 - Functionality: Provides helper functions to initialize and manage llama.cpp models for supported LLMs.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

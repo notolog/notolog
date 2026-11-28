@@ -52,8 +52,8 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ```bash
 # Clone your fork
-git clone https://github.com/YOUR_USERNAME/notolog-editor.git
-cd notolog-editor
+git clone https://github.com/YOUR_USERNAME/notolog.git
+cd notolog
 
 # Create virtual environment
 python3 -m venv venv
@@ -229,8 +229,8 @@ Include:
 
 ## Questions?
 
-- Open a [GitHub Discussion](https://github.com/notolog/notolog-editor/discussions)
-- Check existing [issues](https://github.com/notolog/notolog-editor/issues)
+- Open a [GitHub Discussion](https://github.com/notolog/notolog/discussions)
+- Check existing [issues](https://github.com/notolog/notolog/issues)
 
 ---
 

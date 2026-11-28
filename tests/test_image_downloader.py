@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Contains unit and integration tests for the related functionality.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -17,7 +17,7 @@ For detailed instructions and project information, please see the repository's R
 """
 
 from PySide6.QtCore import (
-    QObject, Signal, QUrl, QIODevice, QCoreApplication, QEvent, QBuffer, QByteArray, QDir, QElapsedTimer,
+    QObject, Signal, QUrl, QIODevice, QCoreApplication, QEvent, QBuffer, QByteArray, QElapsedTimer,
 )
 from PySide6.QtGui import QImage, QPixmap, QPixmapCache, QImageReader, QTextDocument
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
@@ -27,15 +27,12 @@ from notolog.image_downloader import ImageDownloader
 from notolog.settings import Settings
 from notolog.app_config import AppConfig
 
-from . import test_core_app  # noqa: F401
-
 from unittest.mock import MagicMock, Mock, call, patch
 from pytest_mock import MockerFixture
 from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
-import asyncio
 import logging
 import struct
 
@@ -100,15 +97,6 @@ class TestImageDownloader:
         settings.setParent(qapp)
         yield settings
 
-    @pytest.fixture()
-    def test_settings_fixture(self, monkeypatch, request, test_core_app):  # noqa: F811 redefinition of unused 'test_app'
-        # Retrieve parameter values from the test request.
-        # The only 'viewer_save_resources' is in use at the moment
-        monkeypatch.setattr(Settings, 'viewer_save_resources', request.param)
-
-        # The test_core_app fixture sets up the app environment explicitly.
-        yield Settings()
-
     def test_initialize_called(self):
         with patch.object(ImageDownloader, 'initialize', MagicMock(name='initialize')) as mock_initialize:
             ImageDownloader()
@@ -145,163 +133,6 @@ class TestImageDownloader:
         param_values = request.param
 
         yield param_values
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize('defer_download', [False, True])
-    @pytest.mark.parametrize(
-        "test_settings_fixture, test_exp_params_fixture, test_downloader_obj",
-        [
-            (False, (QNetworkReply.NetworkError.NoError, None, 'some_url1',
-                     {QNetworkRequest.KnownHeaders.ContentTypeHeader: 'image/png'}, b'image_byte_array_data'), None),
-            (True, (QNetworkReply.NetworkError.NoError, None, 'some_url1',
-                    {QNetworkRequest.KnownHeaders.ContentTypeHeader: 'image/png'}, b'image_byte_array_data'), None),
-            (False, (QNetworkReply.NetworkError.HostNotFoundError, 404, 'some_url123',
-                     {QNetworkRequest.KnownHeaders.ContentTypeHeader: 'anything'}, b'image_byte_array_data'), None),
-        ],
-        # This tells pytest that the parameter in a "..." should not be passed directly to the test function.
-        # indirect=["test_downloader_obj"]
-        indirect=True  # all
-    )
-    async def test_async_queue(self, mocker: MockerFixture, monkeypatch,
-                               test_settings_fixture: Settings,
-                               test_exp_params_fixture: dict,
-                               test_downloader_obj: ImageDownloader, defer_download):
-        # Test params
-        reply_error, error_code, resource_url, header_params, resource_data = test_exp_params_fixture
-
-        # Get callback method to check
-        mock_handle_network_reply = mocker.patch.object(
-            test_downloader_obj, 'handle_network_reply', wraps=test_downloader_obj.handle_network_reply)
-        mock_handle_network_reply_error = mocker.patch.object(
-            test_downloader_obj, 'handle_network_reply_error',
-            wraps=test_downloader_obj.handle_network_reply_error)
-        download_started = asyncio.Event()
-        allow_download = asyncio.Event()
-        resource_download_async = test_downloader_obj.resource_download_async
-
-        async def gated_download(url):
-            download_started.set()
-            await allow_download.wait()
-            await resource_download_async(url)
-
-        mock_resource_download_async = mocker.patch.object(
-            test_downloader_obj, 'resource_download_async',
-            wraps=gated_download if defer_download else resource_download_async)
-        # Get download callback method to check
-        mock_callback = mocker.patch.object(
-            test_downloader_obj, 'resource_task_callback', wraps=test_downloader_obj.resource_task_callback)
-        # Downloading resource
-        mock_download_image = mocker.patch.object(
-            test_downloader_obj, 'download_image', wraps=test_downloader_obj.download_image)
-        # Cache and save downloaded resource
-        mock_save_image = mocker.patch.object(test_downloader_obj, 'save_image', return_value=None)
-        decoded_pixmap = QPixmap(1, 1)
-        decoded_pixmap.fill()
-        mock_cache_pixmap = mocker.patch.object(test_downloader_obj, 'cache_pixmap', return_value=('png', decoded_pixmap))
-
-        # Check that the local task pool is empty.
-        # An error here indicates that the queue was used in previous tests.
-        assert len(test_downloader_obj.resource_tasks) == 0
-        # Check default resource folder
-        assert test_downloader_obj.folder.path().endswith(ImageDownloader.RESOURCE_DIR)
-
-        # Mock QNetworkReply using create_autospec
-        # mock_reply = create_autospec(QNetworkReply, instance=True)
-        mock_reply = MagicMock(spec=QNetworkReply)
-        mock_reply.error.return_value = reply_error
-        mock_reply.url.return_value = QUrl(resource_url)
-        assert mock_reply.url().toString() == resource_url
-
-        # with patch('PySide6.QtGui.QPixmap') as MockPixmap:
-        #    mock_pixmap_instance = MockPixmap.return_value
-        #    mock_pixmap_instance.loadFromData = MagicMock()  # MagicMock(spec=QPixmap)
-
-        mocker.patch.object(mock_reply, 'header', side_effect=lambda k: header_params.get(k, None))
-
-        signals = ReplySignals()
-        mock_reply.finished = signals.finished
-        mock_reply.errorOccurred = signals.errorOccurred
-        mock_reply.readyRead = signals.readyRead
-        mock_reply.metaDataChanged = signals.metaDataChanged
-
-        def deliver_reply():
-            if reply_error != QNetworkReply.NetworkError.NoError:
-                signals.errorOccurred.emit(error_code)
-            signals.finished.emit()
-
-        def get_reply(request):
-            unread = bytearray(resource_data)
-
-            def read(size):
-                chunk = bytes(unread[:size])
-                del unread[:size]
-                return chunk
-
-            mock_reply.read.side_effect = read
-            asyncio.get_running_loop().call_soon(deliver_reply)
-            return mock_reply
-
-        # Mock QNetworkAccessManager and its get method
-        mock_manager = MagicMock(QNetworkAccessManager)
-        mock_manager.get.side_effect = get_reply
-
-        # Monkeypatch the network manager in the application
-        monkeypatch.setattr(test_downloader_obj, 'network_manager', mock_manager)
-        # monkeypatch.setattr("PySide6.QtNetwork.QNetworkAccessManager", lambda: mock_manager)
-
-        mocker.patch.object(test_downloader_obj, 'is_external_url', return_value=True)
-
-        downloaded = Mock()
-        finished = Mock()
-        test_downloader_obj.downloaded.connect(downloaded)
-        test_downloader_obj.finished.connect(finished)
-        queue_tasks = []
-        try:
-            for attempt in range(1, 3):
-                download_started.clear()
-                allow_download.clear()
-                task = test_downloader_obj.download_resource_in_queue(resource_url)
-                queue_tasks.append(task)
-                if defer_download:
-                    await asyncio.wait_for(download_started.wait(), timeout=5)
-                    assert mock_callback.call_count == attempt - 1
-                    allow_download.set()
-                await asyncio.wait_for(task, timeout=5)
-                assert mock_callback.call_count == attempt
-                assert test_downloader_obj.resource_tasks == []
-                assert test_downloader_obj.downloaded_cnt == 0
-        finally:
-            owned_tasks = set(queue_tasks) | set(test_downloader_obj.resource_tasks)
-            for task in owned_tasks:
-                if not task.done():
-                    task.cancel()
-            await asyncio.gather(*owned_tasks, return_exceptions=True)
-
-        if error_code is None:
-            assert downloaded.call_count == 2
-            for event in downloaded.call_args_list:
-                assert event.args[0]['resource_name'] == resource_url
-                assert event.args[0]['pixmap'].cacheKey() == decoded_pixmap.cacheKey()
-            assert finished.call_args_list == [call(1)] * 2
-        else:
-            downloaded.assert_not_called()
-            finished.assert_not_called()
-
-        # Assert status code was checked
-        mock_reply.attribute.assert_called_with(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
-
-        if error_code is None:
-            mock_handle_network_reply.assert_called()
-            mock_resource_download_async.assert_called_with(resource_url)
-            mock_resource_download_async.assert_awaited_with(resource_url)
-            mock_download_image.assert_called_with(resource_url)
-            mock_cache_pixmap.assert_called_with(resource_url, resource_data)
-        else:
-            mock_handle_network_reply_error.assert_called()
-
-        assert test_downloader_obj.settings.viewer_save_resources == test_settings_fixture.viewer_save_resources
-        if test_downloader_obj.settings.viewer_save_resources:
-            mock_save_image.assert_called()
 
     @pytest.mark.parametrize(
         "test_exp_params_fixture, test_downloader_obj",
@@ -369,8 +200,9 @@ class TestImageDownloader:
         assert result == expected_result
 
     @pytest.fixture
-    def bounded_download(self, test_downloader_obj, monkeypatch, mocker, request):
+    def bounded_download(self, test_downloader_obj, monkeypatch, mocker, request, tmp_path):
         downloader = test_downloader_obj
+        downloader.update_resource_folder(str(tmp_path))
         monkeypatch.setattr(downloader, 'MAX_IMAGE_BYTES', 8)
         signals = ReplySignals()
         reply = MagicMock(spec=QNetworkReply)
@@ -424,12 +256,12 @@ class TestImageDownloader:
             download.signals.readyRead.emit()
         download.signals.finished.emit()
         download.cache.assert_called_once_with(download.reply.url().toString(), b'abcdefgh')
-        download.save.assert_called_once_with(download.reply.url().toString(), b'abcdefgh', 'png')
+        download.save.assert_called_once_with(download.reply.url().toString(), b'abcdefgh', 'png',
+                                              download.downloader.folder)
         download.downloaded.assert_called_once()
         event = download.downloaded.call_args.args[0]
         assert event['resource_name'] == download.reply.url().toString()
         assert event['pixmap'].cacheKey() == download.cache.return_value[1].cacheKey()
-        assert download.downloader.downloaded_cnt == 1
         assert not download.downloader._downloads
         assert not download.deadline.isActive()
         download.reply.abort.assert_not_called()
@@ -505,7 +337,7 @@ class TestImageDownloader:
         assert not download.deadline.isActive()
         download.reply.deleteLater.assert_called_once()
 
-    @pytest.mark.parametrize('outcome', ['complete', 'oversized', 'deadline'])
+    @pytest.mark.parametrize('outcome', ['complete', 'oversized', 'deadline', 'cancelled'])
     def test_native_reply_lifecycle(self, test_downloader_obj, monkeypatch, mocker, outcome):
         downloader = test_downloader_obj
         monkeypatch.setattr(Settings, 'viewer_save_resources', False)
@@ -531,6 +363,8 @@ class TestImageDownloader:
             while expired.count() == 0 and not wait.hasExpired(5000):
                 QTest.qWait(1)
             assert expired.count() == 1
+        elif outcome == 'cancelled':
+            downloader.cancel_downloads()
         else:
             reply.body.extend(b'defgh' if outcome == 'complete' else b'x' * 100)
             reply.readyRead.emit()
@@ -579,7 +413,6 @@ class TestImageDownloader:
         download.signals.finished.emit()
         download.save.assert_not_called()
         download.downloaded.assert_not_called()
-        assert download.downloader.downloaded_cnt == 0
         assert not download.downloader._downloads
         download.reply.deleteLater.assert_called_once()
 
@@ -593,7 +426,6 @@ class TestImageDownloader:
         download = bounded_download
         monkeypatch.setattr(Settings, 'viewer_save_resources', True)
         monkeypatch.setattr(download.downloader, 'MAX_IMAGE_BYTES', 1024)
-        monkeypatch.setattr(download.downloader, 'folder', QDir(str(tmp_path / download.downloader.RESOURCE_DIR)))
         mocker.stop(download.cache)
         mocker.stop(download.save)
         # Redirects must retain the URL used by the document as their cache identity.
@@ -619,7 +451,6 @@ class TestImageDownloader:
         download = bounded_download
         monkeypatch.setattr(Settings, 'viewer_save_resources', True)
         monkeypatch.setattr(download.downloader, 'MAX_IMAGE_BYTES', 1024)
-        monkeypatch.setattr(download.downloader, 'folder', QDir(str(tmp_path / download.downloader.RESOURCE_DIR)))
         mocker.stop(download.cache)
         mocker.stop(download.save)
         data = b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>'
@@ -700,9 +531,10 @@ class TestImageDownloader:
         document = QTextDocument()
         downloader = test_downloader_obj
         downloader.update_resource_folder(str(tmp_path))
-        host = SimpleNamespace(resource_downloader=downloader, logger=Mock(),
-                               get_view_doc=lambda: document, get_view_widget=lambda: document)
-        host.get_cached_resource_pixmap = Mock(side_effect=AssertionError('Unexpected cache lookup'))
+        host = SimpleNamespace(resource_downloader=downloader, logger=Mock(), _view_image_ranges={},
+                               get_view_doc=lambda: document, get_tree_active_dir=lambda: str(tmp_path))
+        host.get_cached_resource_pixmap = Mock(return_value=QPixmap())
+        host.is_resource_attached = lambda url: NotologEditor.is_resource_attached(host, url)
         host.attach_resource = lambda url, pixmap: NotologEditor.attach_resource(host, url, pixmap)
         return host, document
 
@@ -730,7 +562,8 @@ class TestImageDownloader:
             mocker.patch.object(downloader.network_manager, 'get', return_value=reply)
             save = mocker.spy(downloader, 'save_image')
             downloader.downloaded.connect(lambda values: NotologEditor.resource_downloaded_handler(host, values))
-            downloader.download_image(url)
+            NotologEditor.process_document_images(host, document)
+            host.get_cached_resource_pixmap.reset_mock()
             reply.body.extend(bytes(data))
             reply.readyRead.emit()
             reply.setFinished(True)
@@ -740,9 +573,7 @@ class TestImageDownloader:
             assert isinstance(resource, QPixmap)
             assert resource.toImage().convertToFormat(image.format()) == image
             host.get_cached_resource_pixmap.assert_not_called()
-            assert downloader.downloaded_cnt == 1
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            NotologEditor.resource_downloader_finished_handler(host, downloader.downloaded_cnt)
             resource = document.resource(QTextDocument.ResourceType.ImageResource, QUrl(url))
             assert isinstance(resource, QPixmap)
             assert resource.toImage().convertToFormat(image.format()) == image
@@ -763,10 +594,12 @@ class TestImageDownloader:
         monkeypatch.setattr(Settings, 'viewer_save_resources', False)
         reply = BufferedReply(downloader)
         url = reply.url().toString()
+        document.setHtml(f'<img src="{url}">')
         mocker.patch.object(downloader.network_manager, 'get', return_value=reply)
         downloader.downloaded.connect(lambda _: QPixmapCache.remove(url))
         downloader.downloaded.connect(lambda values: NotologEditor.resource_downloaded_handler(host, values))
-        downloader.download_image(url)
+        NotologEditor.process_document_images(host, document)
+        host.get_cached_resource_pixmap.reset_mock()
         reply.body.extend(png_data)
         reply.readyRead.emit()
         reply.setFinished(True)
@@ -776,10 +609,41 @@ class TestImageDownloader:
         assert isinstance(resource, QPixmap) and resource.size() == QPixmap.fromImage(QImage.fromData(png_data)).size()
         host.get_cached_resource_pixmap.assert_not_called()
 
-    def test_url_only_completion_keeps_cache_lookup(self, document_host):
+    def test_image_renders_when_disk_cache_directory_cannot_be_created(
+            self, document_host, png_data, monkeypatch, mocker):
+        from notolog.notolog_editor import NotologEditor
+        host, document = document_host
+        downloader = host.resource_downloader
+        monkeypatch.setattr(Settings, 'viewer_save_resources', True)
+        cache_path = Path(downloader.folder.path())
+        cache_path.write_text('existing file', encoding='utf-8')
+        reply = BufferedReply(downloader)
+        url = 'https://images.invalid/unavailable-disk-cache.png'
+        reply.setUrl(QUrl(url))
+        document.setHtml(f'<img src="{url}">')
+        mocker.patch.object(downloader.network_manager, 'get', return_value=reply)
+        downloader.downloaded.connect(lambda values: NotologEditor.resource_downloaded_handler(host, values))
+        try:
+            NotologEditor.process_document_images(host, document)
+            reply.body.extend(png_data)
+            reply.setFinished(True)
+            reply.finished.emit()
+
+            resource = document.resource(QTextDocument.ResourceType.ImageResource, QUrl(url))
+            assert isinstance(resource, QPixmap)
+            assert resource.toImage().convertToFormat(QImage.Format.Format_ARGB32) == QImage.fromData(png_data)
+            assert cache_path.read_text(encoding='utf-8') == 'existing file'
+            assert not downloader._downloads
+        finally:
+            QPixmapCache.remove(url)
+
+    def test_url_only_completion_keeps_cache_lookup(self, document_host, mocker):
         from notolog.notolog_editor import NotologEditor
         host, document = document_host
         url = 'https://images.invalid/legacy-signal.png'
+        document.setHtml(f'<img src="{url}">')
+        mocker.patch.object(host.resource_downloader, 'download_image')
+        NotologEditor.process_document_images(host, document)
         pixmap = QPixmap(2, 2)
         pixmap.fill()
         host.get_cached_resource_pixmap = Mock(return_value=pixmap)
@@ -787,3 +651,70 @@ class TestImageDownloader:
         host.get_cached_resource_pixmap.assert_called_once_with(url)
         resource = document.resource(QTextDocument.ResourceType.ImageResource, QUrl(url))
         assert isinstance(resource, QPixmap) and resource.toImage() == pixmap.toImage()
+
+    def test_images_relayout_independently_when_the_replies_finish(self, document_host, mocker, monkeypatch):
+        from notolog.notolog_editor import NotologEditor
+        host, document = document_host
+        downloader = host.resource_downloader
+        monkeypatch.setattr(Settings, 'viewer_save_resources', False)
+        first, second = BufferedReply(downloader), BufferedReply(downloader)
+        second.setUrl(QUrl('https://images.invalid/second.png'))
+        first_url = first.url().toString()
+        second_url = second.url().toString()
+        document.setHtml(f'<p><img src="{first_url}"></p><p><img src="{first_url}"></p>'
+                         f'<p>Between</p><p><img src="{second_url}"></p><p>After</p>')
+        document.setTextWidth(500)
+        get = mocker.patch.object(downloader.network_manager, 'get', side_effect=[first, second])
+        pixmap = QPixmap(100, 100)
+        pixmap.fill()
+        mocker.patch.object(downloader, 'cache_pixmap', return_value=('png', pixmap))
+        downloader.downloaded.connect(lambda values: NotologEditor.resource_downloaded_handler(host, values))
+        NotologEditor.process_document_images(host, document)
+
+        layout = document.documentLayout()
+        between = document.findBlockByNumber(2)
+        between_y = layout.blockBoundingRect(between).y()
+        after_y = layout.blockBoundingRect(document.lastBlock()).y()
+        revision = document.revision()
+
+        first.setFinished(True)
+        first.finished.emit()
+        assert get.call_count == 2
+        assert second in downloader._downloads
+        assert layout.blockBoundingRect(between).y() > between_y + pixmap.height()
+        after_first = layout.blockBoundingRect(document.lastBlock()).y()
+        assert after_first > after_y + pixmap.height()
+
+        second.setFinished(True)
+        second.finished.emit()
+        assert layout.blockBoundingRect(document.lastBlock()).y() > after_first
+        assert document.revision() == revision
+
+    def test_late_image_stays_with_its_original_note(self, document_host, tmp_path, png_data, mocker, monkeypatch):
+        from notolog.notolog_editor import NotologEditor
+        host, document = document_host
+        downloader = host.resource_downloader
+        monkeypatch.setattr(Settings, 'viewer_save_resources', True)
+        original_folder = tmp_path / 'original'
+        other_folder = tmp_path / 'other'
+        original_folder.mkdir()
+        other_folder.mkdir()
+        host.get_tree_active_dir = lambda: str(original_folder)
+        reply = BufferedReply(downloader)
+        url = reply.url().toString()
+        mocker.patch.object(downloader.network_manager, 'get', return_value=reply)
+        downloader.downloaded.connect(lambda values: NotologEditor.resource_downloaded_handler(host, values))
+        document.setHtml(f'<img src="{url}">')
+        NotologEditor.process_document_images(host, document)
+
+        host.get_tree_active_dir = lambda: str(other_folder)
+        document.setHtml('<p>Another note</p>')
+        NotologEditor.process_document_images(host, document)
+        reply.body.extend(png_data)
+        reply.setFinished(True)
+        reply.finished.emit()
+
+        assert not document.resource(QTextDocument.ResourceType.ImageResource, QUrl(url))
+        assert downloader.get_cached_image_path(url, str(original_folder)) is not None
+        assert downloader.get_cached_image_path(url, str(other_folder)) is None
+        QPixmapCache.remove(url)

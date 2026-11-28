@@ -6,7 +6,7 @@ File Details:
 - Purpose: Provides app settings dialog.
 - Functionality: Builds UI elements based on a data map and interactively updates the dialog as settings are changed.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

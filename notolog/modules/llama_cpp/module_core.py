@@ -7,7 +7,7 @@ File Details:
 - Functionality: Facilitates local inference for supported Large Language Models (LLMs)
                  in the GPT-Generated Unified Format (GGUF).
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

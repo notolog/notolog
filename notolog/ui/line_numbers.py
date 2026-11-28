@@ -13,7 +13,7 @@ Note:
   - If used with PyQt6, ensure slots and signals are declared correctly, as there are some differences:
     `from PyQt6.QtCore import pyqtSlot as Slot`
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

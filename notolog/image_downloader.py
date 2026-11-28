@@ -7,7 +7,7 @@ File Details:
 - Functionality: Automatically downloads image resources mentioned in the markdown document and caches them in memory
   or on the drive.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -30,9 +30,6 @@ from .helpers import file_helper
 from urllib.parse import urlparse, unquote
 from typing import Union
 
-from qasync import asyncSlot
-import asyncio
-
 import os
 import re
 import hashlib
@@ -43,9 +40,6 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
 
     # Signal to emit upon single resource was downloaded
     downloaded = Signal(dict)
-
-    # Signal to emit upon all downloading tasks in queue have been finished
-    finished = Signal(int)
 
     RESOURCE_DIR = AppConfig().get_editor_media_dir()
     MAX_IMAGE_BYTES = 16 * 1024 * 1024
@@ -60,15 +54,12 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
     TRANSFER_TIMEOUT_MS = 30_000
     DOWNLOAD_TIMEOUT_MS = 60_000
 
-    event_loop = None  # async event loop
-    resource_tasks: list = []  # async downloads task queue
     folder: Union[QDir, None] = None  # active folder to work with resources
     base_folder: str = None  # base folder to work with
-    downloaded_cnt: int = 0  # downloads counter, counts till finished emitted
     network_manager: QNetworkAccessManager = None
 
-    def __init__(self, base_folder: str = None):
-        super().__init__()
+    def __init__(self, base_folder: str = None, parent: QObject = None):
+        super().__init__(parent)
 
         self.settings = Settings(parent=self)
 
@@ -100,7 +91,7 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
         # Validate folder and make it QDir
         self.folder = self.get_resource_folder(base_folder)
 
-        self.logger.debug(f'Folder to save downloaded resources: {self.folder.path()}')
+        self.logger.debug('Updated image cache directory')
 
     def download_image(self, url: str) -> None:
         if not self.is_external_url(url):
@@ -118,7 +109,7 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
         deadline.setSingleShot(True)
         timeout_connection = deadline.timeout.connect(
             lambda: self._reject_download(reply, 'Image download deadline exceeded'))
-        self._downloads[reply] = (QByteArray(), deadline, timeout_connection, url)
+        self._downloads[reply] = (QByteArray(), deadline, timeout_connection, url, self.folder)
         deadline.start(self.DOWNLOAD_TIMEOUT_MS)
 
         # Connecting finished signal
@@ -157,7 +148,7 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
         state = self._downloads.pop(reply, None)
         if state is None:
             return
-        _, deadline, timeout_connection, _ = state
+        _, deadline, timeout_connection, _, _ = state
         deadline.stop()
         QObject.disconnect(timeout_connection)
         deadline.deleteLater()
@@ -169,16 +160,26 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
             reply.abort()
         reply.deleteLater()
 
-    def save_image(self, url: str, data: QByteArray, image_format: str) -> None:
+    def cancel_downloads(self) -> None:
+        for reply in tuple(self._downloads):
+            self._dispose_reply(reply, abort=True)
+
+    def save_image(self, url: str, data: QByteArray, image_format: str, folder: QDir = None) -> None:
+        if folder is None:
+            folder = self.folder
         file_name = self.url_to_filename(url, image_format)
         # Create resource folder if not yet created
-        if os.access(os.path.dirname(self.folder.path()), os.W_OK):
-            os.makedirs(self.folder.path(), exist_ok=True)
-        else:
-            self.logger.warning(f"Permission denied: Cannot create directory {self.folder.path()}")
+        folder_path = folder.path()
+        if not os.access(os.path.dirname(folder_path), os.W_OK):
+            self.logger.warning('Permission denied: Cannot create image cache directory')
+            return
+        try:
+            os.makedirs(folder_path, exist_ok=True)
+        except OSError:
+            self.logger.warning('Cannot create image cache directory')
             return
         # File path to save
-        file_path = os.path.join(self.folder.path(), file_name)
+        file_path = folder.filePath(file_name)
         # Save received data
         if file_helper.save_file(file_path, data, as_bytearray=True):
             self.logger.debug('Image resource saved: %d bytes', len(data))
@@ -198,8 +199,7 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
                 mime_type = reply.header(QNetworkRequest.KnownHeaders.ContentTypeHeader)
                 if not isinstance(mime_type, str) or not mime_type.lower().startswith('image/'):
                     return
-                url = self._downloads[reply][3]
-                data = self._downloads[reply][0]
+                data, _, _, url, folder = self._downloads[reply]
 
                 self.logger.debug('Image resource downloaded: %d bytes', len(data))
 
@@ -212,11 +212,10 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
                 # Save file if settings allow
                 if self.settings.viewer_save_resources:
                     # Saving downloaded files
-                    self.save_image(url, data, image_format)
+                    self.save_image(url, data, image_format, folder)
 
                 # The document must receive the image even if the optional cache rejects or evicts it.
                 self.downloaded.emit({'resource_name': url, 'pixmap': pixmap})
-                self.downloaded_cnt += 1
         finally:
             self._dispose_reply(reply)
 
@@ -284,58 +283,6 @@ class ImageDownloader(QObject):  # QObject to allow signal emitting
         self.logger.warning('Failed to download resource with error code %s', error_code)
 
         self._dispose_reply(reply)
-
-    @asyncSlot()
-    async def download_resource_in_queue(self, resource_url) -> None:
-        # Check async loop is running
-        if not asyncio.get_event_loop().is_running():
-            self.logger.debug('Skipping the task because the async loop is not running.')
-            return
-
-        self.logger.debug('Downloading resource %d tasks in queue' % len(self.resource_tasks))
-
-        task = asyncio.ensure_future(self.resource_download_async(resource_url))  # task: .download_resource_in_queue()
-        # Add task to the local pool first
-        self.resource_tasks.append(task)
-        # Callback method to set up further actions
-        task.add_done_callback(lambda _task: self.resource_task_callback(_task))  # task: .resource_download_async()
-
-        try:
-            done, pending = await asyncio.wait(
-                self.resource_tasks,
-                return_when=asyncio.ALL_COMPLETED,  # There is no pending tasks check
-                # timeout = 1.5  # to return after the timeout, some task could be pending
-            )
-            self.logger.debug(f'Downloading resource tasks progress. Done {len(done)}, pending {len(pending)}')
-        except asyncio.CancelledError:
-            # All tasks will be cancelled later upon close event
-            pass
-
-        if len(self.resource_tasks) <= 1:
-            # Hold this method a particular amount of time to allow completed tasks to settle as this step is
-            # typically ahead.
-            try:
-                await asyncio.sleep(0.25, self.event_loop)
-            except asyncio.CancelledError:
-                # All tasks will be cancelled later upon close event
-                pass
-            if self.downloaded_cnt > 0:
-                # All tasks in queue have finished
-                self.finished.emit(self.downloaded_cnt)
-                self.downloaded_cnt = 0
-
-    def resource_task_callback(self, task):
-        self.logger.debug('%s from total %d completed with callback'
-                          % (task.get_name(), len(self.resource_tasks)))
-
-        # Remove finished task from the queue
-        self.resource_tasks.remove(task)
-
-    async def resource_download_async(self, image_url) -> None:
-        """
-        Downloading resource which will be processed by resource_downloaded_handler() then.
-        """
-        self.download_image(image_url)
 
     @staticmethod
     def is_external_url(url, base_domain='example.com'):
