@@ -1,7 +1,7 @@
 # Notolog Documentation
 
 [![PyPI - Version](https://img.shields.io/pypi/v/notolog)](https://pypi.org/project/notolog/)
-[![GitHub License](https://img.shields.io/github/license/notolog/notolog-editor)](https://github.com/notolog/notolog-editor/blob/main/LICENSE)
+[![GitHub License](https://img.shields.io/github/license/notolog/notolog)](https://github.com/notolog/notolog/blob/main/LICENSE)
 [![Conda Downloads](https://img.shields.io/conda/dn/conda-forge/notolog)](https://anaconda.org/conda-forge/notolog)
 
 Welcome to the official documentation for **Notolog** - an open-source Markdown editor built with Python and PySide6.
@@ -61,15 +61,15 @@ See [Getting Started](getting-started.md) for detailed installation instructions
 
 ## Support
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/notolog/notolog-editor/issues)
-- **GitHub Discussions**: [Ask questions and discuss](https://github.com/notolog/notolog-editor/discussions)
-- **Repository**: [github.com/notolog/notolog-editor](https://github.com/notolog/notolog-editor)
+- **GitHub Issues**: [Report bugs or request features](https://github.com/notolog/notolog/issues)
+- **GitHub Discussions**: [Ask questions and discuss](https://github.com/notolog/notolog/discussions)
+- **Repository**: [github.com/notolog/notolog](https://github.com/notolog/notolog)
 - **Website**: [notolog.app](https://notolog.app)
 
 ## License
 
-Notolog is released under the [MIT License](https://github.com/notolog/notolog-editor/blob/main/LICENSE).
+Notolog is released under the [MIT License](https://github.com/notolog/notolog/blob/main/LICENSE).
 
 ---
 
-*Documentation for Notolog 1.2.5.*
+*Documentation for Notolog 1.2.6.*

@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Enhances QLineEdit functionality by adding an icon that triggers a QFileDialog action for dir selection.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

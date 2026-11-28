@@ -203,10 +203,10 @@ Encrypted files use the Fernet encryption format. While technically possible to 
 ## Getting Help
 
 * **Documentation**: [notolog.app](https://notolog.app)
-* **GitHub Issues**: [Report bugs or request features](https://github.com/notolog/notolog-editor/issues){:target="_blank"}
-* **GitHub Discussions**: [Ask questions and discuss](https://github.com/notolog/notolog-editor/discussions){:target="_blank"}
-* **Repository**: [github.com/notolog/notolog-editor](https://github.com/notolog/notolog-editor){:target="_blank"}
+* **GitHub Issues**: [Report bugs or request features](https://github.com/notolog/notolog/issues){:target="_blank"}
+* **GitHub Discussions**: [Ask questions and discuss](https://github.com/notolog/notolog/discussions){:target="_blank"}
+* **Repository**: [github.com/notolog/notolog](https://github.com/notolog/notolog){:target="_blank"}
 
 ---
 
-*Can't find your answer? [Start a discussion](https://github.com/notolog/notolog-editor/discussions){:target="_blank"} on GitHub.*
+*Can't find your answer? [Start a discussion](https://github.com/notolog/notolog/discussions){:target="_blank"} on GitHub.*

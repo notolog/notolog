@@ -6,7 +6,7 @@ File Details:
 - Purpose: Document view processor to support additional modifications in the resulting text.
 - Functionality: Supports expandable markdown blocks, such as <details> and <summary>.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

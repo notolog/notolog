@@ -6,7 +6,7 @@ File Details:
 - Purpose: Part of the 'OpenAI API' module.
 - Functionality: Enables model inference using supported APIs.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Contains unit and integration tests for the related functionality.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -1246,7 +1246,7 @@ class TestNotologEditor:
             # External http/https URLs - should return False (external)
             ('https://example.com', None, False),
             ('http://example.com/page', None, False),
-            ('https://github.com/notolog/notolog-editor', None, False),
+            ('https://github.com/notolog/notolog', None, False),
             # Dangerous schemes - should return None (blocked)
             ('javascript:alert(1)', None, None),
             ('ftp://example.com', None, None),

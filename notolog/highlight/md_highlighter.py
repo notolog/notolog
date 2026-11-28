@@ -12,7 +12,7 @@ blocks, such as code blocks, where stable detection is crucial for accurate visu
 detection may lead to "blinking highlighting." While the author has attempted to cover most cases, the primary
 goal was to meet the common needs expected from a markdown editor.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -227,29 +227,30 @@ class MdHighlighter(MainHighlighter):
         # Header
         # (r'^(?:[\s\t]*?)(?<h1>#\s*?)(?<h1_text>.*)$', ['h1', 'h1_text'],
         # 'h1_text', 'h1', False, theme['h_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#(?:[\t ]+|$))',
+        # Include the separator in the heading text style to keep its font size and background.
+        (rf'^{block_container_prefix}( {{0,3}}#)(?=[\t ]|$)',
          1, 'h1', 'h1', False, theme['h1'], None),
-        (rf'^{block_container_prefix} {{0,3}}#[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#([\t ].*)$',
          1, 'h1_text', 'h1', False, theme['h1_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#{{2}}(?:[\t ]+|$))',
+        (rf'^{block_container_prefix}( {{0,3}}#{{2}})(?=[\t ]|$)',
          1, 'h2', 'h', False, theme['h2'], None),
-        (rf'^{block_container_prefix} {{0,3}}#{{2}}[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#{{2}}([\t ].*)$',
          1, 'h2_text', 'h', False, theme['h2_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#{{3}}(?:[\t ]+|$))',
+        (rf'^{block_container_prefix}( {{0,3}}#{{3}})(?=[\t ]|$)',
          1, 'h3', 'h', False, theme['h3'], None),
-        (rf'^{block_container_prefix} {{0,3}}#{{3}}[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#{{3}}([\t ].*)$',
          1, 'h3_text', 'h', False, theme['h3_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#{{4}}(?:[\t ]+|$))',
+        (rf'^{block_container_prefix}( {{0,3}}#{{4}})(?=[\t ]|$)',
          1, 'h4', 'h', False, theme['h4'], None),
-        (rf'^{block_container_prefix} {{0,3}}#{{4}}[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#{{4}}([\t ].*)$',
          1, 'h4_text', 'h', False, theme['h4_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#{{5}}(?:[\t ]+|$))',
+        (rf'^{block_container_prefix}( {{0,3}}#{{5}})(?=[\t ]|$)',
          1, 'h5', 'h', False, theme['h5'], None),
-        (rf'^{block_container_prefix} {{0,3}}#{{5}}[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#{{5}}([\t ].*)$',
          1, 'h5_text', 'h', False, theme['h5_text'], None),
-        (rf'^{block_container_prefix}( {{0,3}}#{{6}}(?:[\t ]+|$))',
+        (rf'^{block_container_prefix}( {{0,3}}#{{6}})(?=[\t ]|$)',
          1, 'h6', 'h', False, theme['h6'], None),
-        (rf'^{block_container_prefix} {{0,3}}#{{6}}[\t ]+(.*)$',
+        (rf'^{block_container_prefix} {{0,3}}#{{6}}([\t ].*)$',
          1, 'h6_text', 'h', False, theme['h6_text'], None),
         # Table
         # Apply the structural separator last so its distinct style wins over

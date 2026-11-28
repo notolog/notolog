@@ -63,7 +63,7 @@ ONNX Runtime, or a name exposed by Notolog, does not establish GenAI model suppo
 
 Install only one GenAI variant: CPU, CUDA, and DirectML share the same Python module.
 Remove the existing variant before switching, and restart Notolog afterwards.
-For Notolog 1.2.5 on Python 3.11–3.14, keep CPU and CUDA within
+For Notolog 1.2.6 on Python 3.11–3.14, keep CPU and CUDA within
 `>=0.19.0,<1.0.0`. DirectML uses a separate version line: `>=0.14.1,<0.15.0`.
 The [DirectML 0.14.1 wheels](https://pypi.org/project/onnxruntime-genai-directml/0.14.1/#files)
 target Windows x64. For every variant, verify that a wheel exists for your platform;

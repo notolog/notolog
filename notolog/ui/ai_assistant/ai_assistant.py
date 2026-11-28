@@ -13,7 +13,7 @@ Features:
 - Implements robust error handling to manage API limitations or failures, ensuring consistent application performance.
 - Adaptable functionality to suit different application needs.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

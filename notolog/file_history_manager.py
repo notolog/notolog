@@ -6,7 +6,7 @@ File Details:
 - Purpose: Manages file navigation history.
 - Functionality: Stores, tracks, and retrieves previously opened files, allowing navigation through history.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

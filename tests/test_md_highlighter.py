@@ -5,7 +5,7 @@ An open-source Markdown editor built with Python.
 File Details:
 - Purpose: Tests CommonMark boundaries and fenced-code syntax highlighting.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 
@@ -29,15 +29,17 @@ class TestMdHighlighter:
 
     @pytest.mark.parametrize('level', range(1, 7))
     @pytest.mark.parametrize('gap', [' ', '   ', '\t'])
-    def test_heading_gap_has_heading_font_size(self, highlighter, level, gap):
+    def test_heading_gap_uses_heading_text_background_and_font_size(self, highlighter, level, gap):
         source = '#' * level + gap + 'Heading'
         self.highlight(highlighter, source)
         formats = highlighter.document().firstBlock().layout().formats()
-        sizes = [next(r.format.fontPointSize() for r in formats
-                      if r.start <= position < r.start + r.length)
-                 for position in range(len(source))]
+        styles = [next(r.format for r in formats if r.start <= position < r.start + r.length)
+                  for position in range(len(source))]
+        sizes = [style.fontPointSize() for style in styles]
         assert sizes[0] > 0
         assert len(set(sizes)) == 1
+        text_background = styles[level + len(gap)].background()
+        assert all(style.background() == text_background for style in styles[level:level + len(gap)])
 
     @pytest.mark.parametrize('source', [
         '[page](https://example.com/_part)',
@@ -623,7 +625,7 @@ class TestMdHighlighter:
         utf16_length = self.utf16_position(source, len(source))
 
         assert any(
-            format_range.start == 2
+            format_range.start == 1
             and format_range.start + format_range.length == utf16_length
             and format_range.format.fontWeight() > 400
             for format_range in block.layout().formats()

@@ -68,7 +68,7 @@ conda install notolog -c conda-forge
 ### Method 3: Debian Package
 
 Download the `.deb` for your architecture from the
-[Debian package releases](https://github.com/notolog/notolog-debian/releases).
+[Debian package releases](https://github.com/notolog/notolog-deb/releases).
 Check its supported distribution before installing. From the download directory, replace the
 filename below with the exact downloaded filename:
 
@@ -81,8 +81,8 @@ APT resolves the package's declared system dependencies.
 ### Method 4: From Source
 
 ```bash
-git clone https://github.com/notolog/notolog-editor.git
-cd notolog-editor
+git clone https://github.com/notolog/notolog.git
+cd notolog
 python3 -m venv notolog_env
 source notolog_env/bin/activate
 pip install .
@@ -207,4 +207,4 @@ python3 --version  # Supported: 3.11–3.14
 
 ---
 
-*Need more help? Check the [FAQ](faq.md) or [start a discussion](https://github.com/notolog/notolog-editor/discussions).*
+*Need more help? Check the [FAQ](faq.md) or [start a discussion](https://github.com/notolog/notolog/discussions).*

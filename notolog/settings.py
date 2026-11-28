@@ -6,7 +6,7 @@ File Details:
 - Purpose: Settings functionality.
 - Functionality: Allows adding new setting elements via the config map and handling settings change signals.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

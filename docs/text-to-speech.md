@@ -4,7 +4,7 @@ Notolog's built-in Text-to-Speech module reads Markdown and plain-text documents
 Read a whole document, selected text, or start from the cursor. Playback controls let you pause, resume,
 and stop reading while you work.
 
-Notolog 1.2.5 uses NeMo-Speech.cpp 0.2.0 and MagpieTTS v2607.
+Notolog 1.2.6 uses NeMo-Speech.cpp 0.2.0 and MagpieTTS v2607.
 Follow the runtime link in your installed application's settings to select a compatible release.
 
 ## Set up local speech
@@ -208,7 +208,7 @@ or **Test voice**. A newly downloaded runtime may require this step again.
 ## Licenses
 
 Notolog is MIT-licensed. Runtime, model, and audio-library licenses are separate; see the
-[Text-to-Speech third-party notices](https://github.com/notolog/notolog-editor/blob/main/ThirdPartyNotices.md#text-to-speech).
+[Text-to-Speech third-party notices](https://github.com/notolog/notolog/blob/main/ThirdPartyNotices.md#text-to-speech).
 The separately installed runtime includes its license and third-party notices under
 `share/licenses/nemo-speech/`. Redistribution is governed by the licenses supplied with that runtime.
 Notolog is not affiliated with or endorsed by NVIDIA.

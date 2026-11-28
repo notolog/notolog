@@ -6,7 +6,7 @@ File Details:
 - Purpose: Provides app toolbar UI.
 - Functionality: Displays the app's toolbar icons and search form. Supports context menu for adjusting icon elements.
 
-Repository: https://github.com/notolog/notolog-editor
+Repository: https://github.com/notolog/notolog
 Website: https://notolog.app
 PyPI: https://pypi.org/project/notolog
 

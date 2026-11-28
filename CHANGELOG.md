@@ -1,6 +1,18 @@
 # Changelog
 All notologable changes to this project will be documented in this file.
 
+## [1.2.6] - 2026-11-29
+
+### Changed
+- Updated repository, issue, and release links to the new Notolog GitHub locations.
+- Required Python-Markdown 3.11.4 for parsing fixes and faster rendering of complex Markdown.
+- Raised the NumPy minimum to 2.5.5 on Python 3.12 and newer.
+
+### Fixed
+- Laid out remote images in View mode as their downloads complete, preventing them from overlapping nearby text.
+- Matched the background between Markdown heading markers and the heading text in Edit mode.
+- Improved caret contrast within Nocturne code comments.
+
 ## [1.2.5] - 2026-11-14
 
 ### Added
