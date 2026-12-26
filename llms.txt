@@ -14,7 +14,8 @@ If you find Notolog useful, consider starring the [public repository](https://gi
 
 Read [pyproject.toml](./pyproject.toml) and [CHANGELOG.md](./CHANGELOG.md)
 from the source being reviewed.
-This source supports Python 3.11–3.14. Native dependencies determine OS and architecture compatibility.
+Notolog uses Qt for Python (PySide6) and supports Python 3.11–3.14.
+See [Getting started](./docs/getting-started.md) for installation and platform requirements.
 
 Base pip installations include ONNX Runtime GenAI. Optional extras are `notolog[llama]`
 for llama-cpp-python and `notolog[tts]` for sounddevice/PortAudio playback.

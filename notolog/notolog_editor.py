@@ -70,7 +70,8 @@ from .encrypt.enc_password import EncPassword
 from .encrypt.enc_new_password_dialog import EncNewPasswordDialog
 from .encrypt.enc_password_dialog import EncPasswordDialog
 from .encrypt.enc_password_reset_dialog import EncPasswordResetDialog
-from cryptography.fernet import InvalidToken, InvalidSignature
+from cryptography.exceptions import InvalidSignature
+from cryptography.fernet import InvalidToken
 
 # Helpers
 from .helpers.theme_helper import ThemeHelper
@@ -501,11 +502,18 @@ class NotologEditor(QMainWindow):
             view_widget.setStyleSheet(self.theme_helper.get_css('viewer'))
 
             # Refresh syntax highlighting with the new theme
+            for highlighter in (self.md_highlighter, self.view_highlighter):
+                if highlighter is not None:
+                    highlighter.setDocument(None)
+                    highlighter.deleteLater()
             self.md_highlighter = MdHighlighter(document=edit_widget.document())
             self.view_highlighter = ViewHighlighter(document=view_doc)
 
-            # Reload active file to apply the updated styles
-            self.reload_active_file()
+            if self.get_mode() == Mode.EDIT:
+                # Refresh the open document in place to preserve editing state.
+                self.rehighlight_editor(full_rehighlight=True)
+            else:
+                self.reload_active_file()
 
         if 'show_main_menu' in data:
             # Refresh the main menu

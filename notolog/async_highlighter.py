@@ -39,7 +39,7 @@ class AsyncHighlighter:
         self.loop = asyncio.get_event_loop()
 
     @asyncSlot()
-    async def rehighlight_in_queue(self, full_rehighlight: bool = False) -> Any:
+    async def rehighlight_in_queue(self, full_rehighlight: bool = False) -> None:
         """
         Re-highlight code asynchronously here.
         More info about asyncio tasks: https://docs.python.org/3/library/asyncio-task.html
@@ -55,7 +55,6 @@ class AsyncHighlighter:
         postpone = False if len(self.rehighlight_tasks) == 0 else True
         self.logger.debug('Re-highlight is to postpone "%r"' % postpone)
 
-        task = None
         # To keep only a few tasks in queue
         if len(self.rehighlight_tasks) < 3:
             task = asyncio.ensure_future(self.rehighlight_async(full_rehighlight, postpone))
@@ -74,8 +73,6 @@ class AsyncHighlighter:
         except asyncio.CancelledError:
             # All tasks will be cancelled later upon close event
             pass
-
-        return task
 
     def rehighlight_task_callback(self, task) -> None:
         self.logger.debug('%s from total %d completed with callback'

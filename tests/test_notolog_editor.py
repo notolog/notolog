@@ -18,12 +18,14 @@ For detailed instructions and project information, please see the repository's R
 
 from PySide6.QtCore import QTimer, QDir
 from PySide6.QtCore import Qt, QSortFilterProxyModel, QUrl
-from PySide6.QtGui import QTextDocument, QStandardItemModel, QStandardItem
+from PySide6.QtGui import QColor, QTextCursor, QTextDocument, QStandardItemModel, QStandardItem
 from PySide6.QtWidgets import QListView, QPlainTextEdit
 
 from notolog.notolog_editor import NotologEditor
 from notolog.settings import Settings
-from notolog.editor_state import Mode
+from notolog.editor_state import Mode, Source
+from notolog.highlight.md_highlighter import MdHighlighter
+from notolog.highlight.view_highlighter import ViewHighlighter
 from notolog.lexemes.lexemes import Lexemes
 from notolog.edit_widget import EditWidget
 from notolog.file_header import FileHeader
@@ -402,6 +404,54 @@ class TestNotologEditor:
         assert switch.editor.file_path == switch.editor.settings.file_path == str(switch.target)
         assert switch.editor.get_encryption() == Encryption.PLAIN
         prompt.assert_not_called()
+
+    def test_edit_theme_change_preserves_cursor_scroll_and_undo(self, file_switch, qapp, mocker):
+        editor, widget = file_switch.editor, file_switch.widget
+        editor.estate.source = Source.MARKDOWN
+        editor.statusbar = MagicMock()
+        editor.line_numbers = Mock()
+        for method in ('init_palette', 'create_icons_toolbar', 'setCursor', 'set_app_title'):
+            mocker.patch.object(editor, method)
+        view_doc = QTextDocument()
+        mocker.patch.object(editor, 'get_view_doc', return_value=view_doc)
+        mocker.patch.object(editor, 'get_view_widget')
+        theme_settings = SimpleNamespace(app_theme='default')
+        mocker.patch('notolog.helpers.theme_helper.Settings', return_value=theme_settings)
+        doc = widget.document()
+        editor.md_highlighter = MdHighlighter(document=doc)
+        editor.view_highlighter = ViewHighlighter(document=view_doc)
+
+        source = '\n'.join(f'# Line {line} ' + 'text ' * 32 for line in range(100))
+        file_switch.source.write_text(source, encoding='utf-8')
+        widget.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        widget.resize(320, 200)
+        widget.setPlainText(source)
+        widget.show()
+        qapp.processEvents()
+        cursor = QTextCursor(doc.findBlockByNumber(57))
+        cursor.insertText('Unsaved ')
+        cursor.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor, 4)
+        widget.setTextCursor(cursor)
+        vertical = widget.verticalScrollBar()
+        horizontal = widget.horizontalScrollBar()
+        vertical.setValue(50)
+        horizontal.setValue(80)
+        assert (vertical.value(), horizontal.value()) == (50, 80)
+        unsaved_text = widget.toPlainText()
+        selection = (cursor.position(), cursor.anchor())
+
+        theme_settings.app_theme = 'nocturne'
+        editor.settings_update_handler({'app_theme': 'nocturne'})
+        qapp.processEvents()
+
+        assert (widget.textCursor().position(), widget.textCursor().anchor()) == selection
+        assert (vertical.value(), horizontal.value()) == (50, 80)
+        assert widget.toPlainText() == unsaved_text
+        assert doc.isModified()
+        assert any(span.format.background().color() == QColor('mediumSeaGreen')
+                   for span in doc.firstBlock().layout().formats())
+        widget.undo()
+        assert widget.toPlainText() == source
 
     def test_password_retry_succeeds_without_recursive_loading(self, file_switch, mocker):
         switch = file_switch

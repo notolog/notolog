@@ -1,6 +1,23 @@
 # Changelog
 All notologable changes to this project will be documented in this file.
 
+## [1.2.7] - 2026-12-26
+
+### Changed
+
+- Updated Qt for Python to 6.12.1 across supported Python versions and qasync to 0.29.1.
+- Required Python-Markdown 3.11.5 for parsing fixes.
+- Raised the minimum ONNX Runtime GenAI version to 0.20.0 and updated optional GGUF inference to llama-cpp-python 0.3.38.
+
+### Fixed
+
+- Improved caret contrast on Markdown table separators in the Nocturne theme.
+- Preserved the cursor, scroll position, and undo history when changing themes in Edit mode.
+
+### Security
+
+- Updated cryptography to 51.0.1 and Pygments to 2.21.1. The Pygments update fixes excessive processing and hangs in some fenced-code lexers.
+
 ## [1.2.6] - 2026-11-29
 
 ### Changed

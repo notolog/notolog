@@ -72,4 +72,4 @@ Notolog is released under the [MIT License](https://github.com/notolog/notolog/b
 
 ---
 
-*Documentation for Notolog 1.2.6.*
+*Documentation for Notolog 1.2.7.*

@@ -35,21 +35,25 @@ def test_development_installer_selects_required_tools(mocker, monkeypatch, pytho
         assert version in selected[0].specifier
 
 
-@pytest.mark.parametrize('python_version,numpy_version,markdown_version,genai_version', [
-    ('3.11', '2.4.6', '3.11.4', '0.19.0'),
-    ('3.12', '2.5.5', '3.11.4', '0.19.0'),
-    ('3.13', '2.5.5', '3.11.4', '0.19.0'),
-    ('3.14', '2.5.5', '3.11.4', '0.19.0'),
+@pytest.mark.parametrize('python_version,numpy_version', [
+    ('3.11', '2.4.6'),
+    ('3.12', '2.5.5'),
+    ('3.13', '2.5.5'),
+    ('3.14', '2.5.5'),
 ])
-def test_runtime_markers_select_one_compatible_branch(python_version, numpy_version, markdown_version, genai_version):
+def test_runtime_markers_select_one_compatible_branch(python_version, numpy_version):
     with (Path(__file__).resolve().parents[1] / 'pyproject.toml').open('rb') as stream:
         dependencies = tomli.load(stream)['tool']['poetry']['dependencies']
-    for name, version in [('numpy', numpy_version), ('Markdown', markdown_version), ('onnxruntime-genai', genai_version)]:
+    versions = {'numpy': numpy_version, 'Markdown': '3.11.5', 'onnxruntime-genai': '0.20.0',
+                'PySide6_Essentials': '6.12.1'}
+    for name, version in versions.items():
         requirements = [Requirement(value) for value in dependency_requirements({name: dependencies[name]})]
         selected = [req for req in requirements
                     if req.marker is None or req.marker.evaluate({'python_version': python_version})]
         assert len(selected) == 1
         assert version in selected[0].specifier
+        if name == 'PySide6_Essentials':
+            assert '6.12.0' not in selected[0].specifier
 
 
 def test_supported_python_versions_match_classifiers():
