@@ -16,8 +16,8 @@ License: MIT License
 For detailed instructions and project information, please see the repository's README.md.
 """
 
-from cryptography.fernet import Fernet
-from cryptography.fernet import InvalidToken, InvalidSignature
+from cryptography.exceptions import InvalidSignature
+from cryptography.fernet import Fernet, InvalidToken
 
 from . import AppConfig
 

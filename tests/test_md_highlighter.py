@@ -20,12 +20,27 @@ from PySide6.QtGui import QColor, QTextCursor, QTextDocument
 from pygments.token import Comment, Generic, Keyword, Name, Number, String
 
 from notolog.highlight.md_highlighter import MdHighlighter
+from notolog.theme import Theme
 
 import pytest
 import markdown
 
 
 class TestMdHighlighter:
+
+    def test_nocturne_table_delimiter_contrasts_with_inverted_caret(self, highlighter, mocker):
+        mocker.patch.object(Theme, '_instance', None)
+        highlighter.theme_helper.theme = Theme(theme='nocturne')
+        highlighter.override_colors()
+        self.highlight(highlighter, '| Label | Value |\n| ----- | ----- |\n| One   | Two   |')
+        delimiter = highlighter.document().findBlockByNumber(1)
+        background = next(span.format.background().color() for span in delimiter.layout().formats()
+                          if span.start <= 3 < span.start + span.length)
+
+        # Qt's raster caret inverts the pixels under it. A mid-gray background
+        # changes very little between blink phases.
+        inverted = QColor(255 - background.red(), 255 - background.green(), 255 - background.blue())
+        assert abs(background.lightnessF() - inverted.lightnessF()) > 0.5
 
     @pytest.mark.parametrize('level', range(1, 7))
     @pytest.mark.parametrize('gap', [' ', '   ', '\t'])

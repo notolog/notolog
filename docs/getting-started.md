@@ -18,11 +18,9 @@ This guide will help you install Notolog and get up and running quickly.
 
 Use Python **3.11–3.14**. Notolog's Python wheel is platform-independent, but Qt and AI/audio
 dependencies require builds for your operating system and processor. Older Windows and macOS
-versions are not supported merely because Python installs on them. Python 3.11 uses Qt for
-Python 6.11.3; Python 3.12 and later use Qt for Python 6.12. The dependency installer selects
-the compatible version automatically. Check the corresponding
-[6.11.3](https://pypi.org/project/PySide6-Essentials/6.11.3/#files) or
-[6.12.0 release files](https://pypi.org/project/PySide6-Essentials/6.12.0/#files) and
+versions are not supported merely because Python installs on them. Notolog uses Qt for
+Python 6.12.1 or later in the 6.12 series. Check the
+[Qt for Python release files](https://pypi.org/project/PySide6-Essentials/6.12.1/#files) and
 [Qt platform guidance](https://doc.qt.io/qt-6/supported-platforms.html).
 Debian packages have their own architecture and distribution requirements listed with each release.
 

@@ -26,14 +26,9 @@ import pytest_asyncio
 
 class TestQtAsync:
 
-    @pytest.fixture
-    def async_highlighter_obj(self):
-        # To avoid: There is no current event loop when self.loop = asyncio.get_event_loop()
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        # Fixture to create and return object instance
-        async_highlighter = AsyncHighlighter(callback=lambda check: check)
-        yield async_highlighter
+    @pytest_asyncio.fixture
+    async def async_highlighter_obj(self):
+        return AsyncHighlighter(callback=lambda check: check)
 
     @pytest_asyncio.fixture
     async def cleanup_tasks(self):
@@ -48,33 +43,17 @@ class TestQtAsync:
                     pass
 
     @pytest.mark.asyncio
-    async def test_ui_interaction(self, mocker, async_highlighter_obj, cleanup_tasks):
-        # Get callback method to check
+    async def test_rehighlight_slot_caps_pending_work(self, mocker, async_highlighter_obj, cleanup_tasks):
         mock_rehighlight = mocker.patch.object(async_highlighter_obj, 'rehighlight_task_callback')
+        assert not async_highlighter_obj.rehighlight_tasks
 
-        # Check local task pool is empty
-        assert len(async_highlighter_obj.rehighlight_tasks) == 0
+        # The Qt slot schedules work. Observe the queue after its callbacks run.
+        for _ in range(8):
+            async_highlighter_obj.rehighlight_in_queue()
+        await asyncio.sleep(0)
 
-        # Queue re-highlight tasks
-        task0 = await async_highlighter_obj.rehighlight_in_queue()
-        mock_rehighlight.assert_called_once_with(task0)
-        # One more
-        task1 = await async_highlighter_obj.rehighlight_in_queue()
-        mock_rehighlight.assert_called_with(task1)
-        # Another one more
-        task2 = await async_highlighter_obj.rehighlight_in_queue()
-        mock_rehighlight.assert_called_with(task2)
-        # Add more tasks
-        await async_highlighter_obj.rehighlight_in_queue()
-        await async_highlighter_obj.rehighlight_in_queue()
-        await async_highlighter_obj.rehighlight_in_queue()
-        await async_highlighter_obj.rehighlight_in_queue()
-        await async_highlighter_obj.rehighlight_in_queue()
-        # Max count in a short period of time is 3
+        tasks = async_highlighter_obj.rehighlight_tasks.copy()
+        assert len(tasks) == 3
+        await asyncio.wait_for(asyncio.gather(*tasks), timeout=2)
         assert mock_rehighlight.call_count == 3
-
-        # Checking of local task pool doesn't work properly if run from IDE, but works from CLI
-        assert len(async_highlighter_obj.rehighlight_tasks) == 3
-
-        # The cleanup_tasks fixture is used implicitly; no need to assert its presence
-        # assert cleanup_tasks
+        mock_rehighlight.assert_has_calls([mocker.call(task) for task in tasks], any_order=True)

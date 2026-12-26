@@ -4,7 +4,7 @@ Notolog's built-in Text-to-Speech module reads Markdown and plain-text documents
 Read a whole document, selected text, or start from the cursor. Playback controls let you pause, resume,
 and stop reading while you work.
 
-Notolog 1.2.6 uses NeMo-Speech.cpp 0.2.0 and MagpieTTS v2607.
+Notolog 1.2.7 uses NeMo-Speech.cpp 0.2.0 and MagpieTTS v2607.
 Follow the runtime link in your installed application's settings to select a compatible release.
 
 ## Set up local speech
